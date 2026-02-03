@@ -1,0 +1,303 @@
+# PDF Export Setup Guide
+
+This guide walks you through setting up and using PDF export in the Schedule Editor.
+
+## Quick Start
+
+The project is already configured with QuestPDF! Just:
+
+1. Open the project in Visual Studio
+2. Build the project (it will automatically download QuestPDF)
+3. Run the app
+4. Click "Export to PDF" button
+
+That's it! The PDF functionality is ready to use.
+
+## How It Works
+
+### 1. QuestPDF Package
+The project uses QuestPDF, a modern .NET library for creating PDFs. It's already included in `ScheduleEditor.csproj`:
+
+```xml
+<PackageReference Include="QuestPDF" Version="2024.12.3" />
+```
+
+### 2. License Configuration
+QuestPDF requires license configuration. In `App.xaml.cs`, we set it to Community (free):
+
+```csharp
+protected override void OnStartup(StartupEventArgs e)
+{
+    base.OnStartup(e);
+    QuestPDF.Settings.License = LicenseType.Community;
+}
+```
+
+### 3. PDF Generator Class
+`SchedulePdfGenerator.cs` contains all PDF creation logic:
+- Creates landscape A4 pages
+- Adds header with title and date
+- Generates tables for each week
+- Color-codes special items
+- Adds page numbers
+
+### 4. Export Button Handler
+In `MainWindow.xaml.cs`, the export button:
+- Opens a save dialog
+- Calls the PDF generator
+- Optionally opens the PDF in your default viewer
+
+## PDF Output Features
+
+Your generated PDF includes:
+
+✅ **Professional Layout**
+- Landscape orientation (fits more data)
+- Clean, readable tables
+- Color-coded items match your app
+
+✅ **Header Information**
+- Document title
+- Generation date
+- Page numbers
+
+✅ **Color Coding**
+- BLOCKED = Dark grey
+- Holiday = Blue
+- consult = Teal
+- BLACK_BOX = Black
+- Staff names = Green
+
+✅ **Multi-Week Support**
+- Each week gets its own table
+- Clear week labels
+- Automatic page breaks if needed
+
+## Customizing Your PDF
+
+### Change Page Size
+
+In `SchedulePdfGenerator.cs`, find:
+```csharp
+page.Size(PageSizes.A4.Landscape());
+```
+
+Change to:
+```csharp
+page.Size(PageSizes.Letter.Landscape());  // US Letter
+page.Size(PageSizes.A3.Landscape());      // Larger
+page.Size(PageSizes.A4);                  // Portrait
+```
+
+### Add Company Logo
+
+Add this to the header section:
+```csharp
+page.Header()
+    .Height(80)
+    .Background(Colors.Grey.Lighten3)
+    .Padding(10)
+    .Row(row =>
+    {
+        // Logo on left
+        row.RelativeItem().Image("path/to/logo.png");
+        
+        // Title in center
+        row.RelativeItem().Column(column =>
+        {
+            column.Item().AlignCenter().Text("Your Title")
+                .FontSize(16).Bold();
+        });
+        
+        // Date on right
+        row.RelativeItem().AlignRight().Text($"{DateTime.Now:MMMM dd, yyyy}");
+    });
+```
+
+### Change Colors
+
+Find the `GetItemBackgroundColor()` method:
+```csharp
+private static string GetItemBackgroundColor(string item)
+{
+    return item switch
+    {
+        "BLOCKED" => Colors.Grey.Darken1,
+        "Holiday" => Colors.Blue.Medium,
+        "consult" => Colors.Teal.Medium,
+        "BLACK_BOX" => Colors.Black,
+        _ => Colors.Green.Medium  // <-- Change this for staff names
+    };
+}
+```
+
+### Change Fonts
+
+Add after the page setup:
+```csharp
+page.DefaultTextStyle(x => x
+    .FontFamily("Arial")        // Font family
+    .FontSize(11)               // Font size
+    .FontColor(Colors.Black));  // Default color
+```
+
+### Add Footer Information
+
+Replace the simple page numbers with:
+```csharp
+page.Footer()
+    .Height(40)
+    .Background(Colors.Grey.Lighten4)
+    .Padding(10)
+    .Row(row =>
+    {
+        // Left: Company info
+        row.RelativeItem().AlignLeft()
+            .Text("Your Company Name");
+        
+        // Center: Page numbers
+        row.RelativeItem().AlignCenter().Text(x =>
+        {
+            x.Span("Page ");
+            x.CurrentPageNumber();
+            x.Span(" of ");
+            x.TotalPages();
+        });
+        
+        // Right: Contact info
+        row.RelativeItem().AlignRight()
+            .Text("contact@yourcompany.com");
+    });
+```
+
+## Advanced Features
+
+### Adding Notes Section
+
+After each week table, add a notes area:
+```csharp
+// After the week table
+column.Item().PaddingTop(10)
+    .Border(1)
+    .BorderColor(Colors.Grey.Medium)
+    .Padding(10)
+    .MinHeight(50)
+    .Column(notesColumn =>
+    {
+        notesColumn.Item().Text("Notes:")
+            .Bold()
+            .FontSize(10);
+        
+        notesColumn.Item().PaddingTop(5)
+            .Text(week.Notes ?? "")  // Add Notes property to WeekSchedule
+            .FontSize(9);
+    });
+```
+
+### Adding Summary Statistics
+
+Before the tables, add a summary:
+```csharp
+column.Item().PaddingBottom(15)
+    .Background(Colors.Blue.Lighten4)
+    .Padding(10)
+    .Row(row =>
+    {
+        row.RelativeItem().Text($"Total Weeks: {scheduleData.Count}");
+        row.RelativeItem().Text($"Total Days: {scheduleData.Sum(w => w.Days.Count)}");
+        row.RelativeItem().Text($"Generated by: {Environment.UserName}");
+    });
+```
+
+### Conditional Formatting
+
+Highlight weekends differently:
+```csharp
+// In the day row generation
+var isWeekend = day.Date.Contains("Saturday") || day.Date.Contains("Sunday");
+var bgColor = isWeekend ? Colors.Yellow.Lighten3 : Colors.White;
+
+table.Cell().Background(bgColor)
+    .Border(1).BorderColor(Colors.Grey.Medium)
+    // ... rest of cell code
+```
+
+## Troubleshooting
+
+### "QuestPDF license not configured" Error
+Make sure `App.xaml.cs` has the license configuration in `OnStartup()`.
+
+### PDF Won't Open
+Check that you have a PDF reader installed (Adobe, Edge, Chrome all work).
+
+### Colors Don't Show
+Some PDF readers have a "print preview" mode that hides colors. Try a different viewer.
+
+### NuGet Package Won't Install
+Try:
+1. Clean solution (Build → Clean Solution)
+2. Close Visual Studio
+3. Delete `bin` and `obj` folders
+4. Reopen and rebuild
+
+Or manually restore:
+```bash
+dotnet restore
+```
+
+### PDF is Blank
+Check that `scheduleData` has data. Add a debug breakpoint before PDF generation.
+
+## QuestPDF Resources
+
+- [Official Documentation](https://www.questpdf.com/documentation/getting-started.html)
+- [API Reference](https://www.questpdf.com/api-reference/index.html)
+- [Examples Gallery](https://www.questpdf.com/document-examples.html)
+
+## License Information
+
+**QuestPDF Community License is FREE for:**
+- Personal projects
+- Open source projects
+- Non-commercial use
+- Companies making less than $1M USD annually
+
+**Commercial License Required for:**
+- Companies with $1M+ annual revenue
+- Closed-source commercial software
+
+See [QuestPDF Licensing](https://www.questpdf.com/license/) for details.
+
+## Alternative PDF Libraries
+
+If QuestPDF doesn't work for you:
+
+### iTextSharp
+```bash
+dotnet add package iTextSharp
+```
+Older but stable. More complex API.
+
+### PdfSharp
+```bash
+dotnet add package PdfSharp
+```
+Lightweight, good for simple PDFs.
+
+### Reporting Services
+For enterprise needs:
+- Crystal Reports
+- Telerik Reporting
+- DevExpress Reports
+
+These have drag-and-drop designers but are more complex.
+
+## Next Steps
+
+1. **Test the PDF export** with your real schedule data
+2. **Customize colors** to match your company branding
+3. **Add your company logo** to the header
+4. **Consider adding** signature lines, approval sections, or notes areas
+5. **Share the PDF** - it's a standard format everyone can open!
+
+The PDF functionality is production-ready and can handle complex schedules with multiple weeks and special formatting.
