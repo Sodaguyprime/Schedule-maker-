@@ -28,7 +28,7 @@ namespace ScheduleEditor
                             column.Item().AlignCenter().Text("Rheumatology Unit Schedule of Clinical Activities and On-call Rota")
                                 .FontSize(16)
                                 .Bold();
-                            
+
                             column.Item().AlignCenter().Text($"Generated: {System.DateTime.Now:MMMM dd, yyyy}")
                                 .FontSize(10)
                                 .FontColor(Colors.Grey.Darken2);
@@ -60,10 +60,10 @@ namespace ScheduleEditor
                                         columns.RelativeColumn();     // On-call
                                     });
 
-                                    // Header row 1
+                                    // Header rows
                                     table.Header(header =>
                                     {
-                                        // First row of headers
+                                        // FIRST ROW - Main headers
                                         header.Cell().RowSpan(2).Background(Colors.Grey.Darken3)
                                             .Padding(5).AlignCenter().AlignMiddle()
                                             .Text("Day/Date").FontColor(Colors.White).Bold();
@@ -80,20 +80,21 @@ namespace ScheduleEditor
                                             .Padding(5).AlignCenter().AlignMiddle()
                                             .Text("Consultant On-call").FontColor(Colors.White).Bold();
 
-                                        // Second row of headers
-                                        header.Cell().Background(Colors.Grey.Darken3)
+                                        // SECOND ROW - Sub-headers for Day Care Unit/Consults
+                                        header.Cell().Background(Colors.Grey.Darken2)
                                             .Padding(5).AlignCenter().AlignMiddle()
                                             .Text("Specialist").FontColor(Colors.White).Bold();
 
-                                        header.Cell().Background(Colors.Grey.Darken3)
+                                        header.Cell().Background(Colors.Grey.Darken2)
                                             .Padding(5).AlignCenter().AlignMiddle()
                                             .Text("Consultant").FontColor(Colors.White).Bold();
 
-                                        header.Cell().Background(Colors.Grey.Darken3)
+                                        // SECOND ROW - Sub-headers for Clinic
+                                        header.Cell().Background(Colors.Grey.Darken2)
                                             .Padding(5).AlignCenter().AlignMiddle()
                                             .Text("Specialist").FontColor(Colors.White).Bold();
 
-                                        header.Cell().Background(Colors.Grey.Darken3)
+                                        header.Cell().Background(Colors.Grey.Darken2)
                                             .Padding(5).AlignCenter().AlignMiddle()
                                             .Text("Consultant").FontColor(Colors.White).Bold();
                                     });
